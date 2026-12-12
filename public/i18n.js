@@ -668,5 +668,15 @@ window.I18N_FR = {
 "records imported": "enregistrements importés",
 "Import data": "Importer les données",
 "The data of the file replaces the same tables on this server. Continue?": "Les données du fichier remplacent les mêmes tables sur ce serveur. Continuer ?",
-"Loading": "Chargement"
+"Loading": "Chargement",
+"records": "enregistrements",
+"Click Copy, then open the server version, Settings, Import data from the Claude version, and paste.": "Cliquez sur Copier, puis ouvrez la version serveur, Paramètres, Importer les données de la version Claude, et collez.",
+"Copy": "Copier",
+"Copied. Now paste it in the server version.": "Copié. Collez-le maintenant dans la version serveur.",
+"Press Ctrl+C now: the text is selected.": "Appuyez sur Ctrl+C : le texte est sélectionné.",
+"Paste the text copied in the Claude version (Settings, Export all data for the server), or choose the file.": "Collez le texte copié dans la version Claude (Paramètres, Exporter toutes les données pour le serveur), ou choisissez le fichier.",
+"Paste here": "Collez ici",
+"Choose a file": "Choisir un fichier",
+"Import": "Importer",
+"This is not the exported data. Copy it again from the Claude version.": "Ce ne sont pas les données exportées. Copiez-les à nouveau depuis la version Claude."
 };
