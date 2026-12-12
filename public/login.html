@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sonecomx Supply Chain · Sign in</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0b2545,#13315c 60%,#0b5cad);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#101828}
+.card{background:#fff;border-radius:16px;padding:32px 30px 26px;width:min(380px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+img{height:48px;display:block;margin:0 auto 6px}h1{font-size:19px;text-align:center;margin:8px 0 2px}p.s{text-align:center;color:#667085;font-size:13px;margin:0 0 20px}
+label{display:block;font-size:13px;font-weight:600;color:#344054;margin:12px 0 5px}input{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:9px;font:inherit}input:focus{outline:2px solid #0b5cad33;border-color:#0b5cad}
+button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:9px;background:#0b5cad;color:#fff;font:600 15px inherit;cursor:pointer}button:disabled{opacity:.6}
+#err{color:#b42318;font-size:13px;min-height:1.2em;margin:10px 0 0;text-align:center}.lang{text-align:center;margin-top:14px;font-size:12.5px}.lang a{color:#0b5cad;cursor:pointer;margin:0 6px}
+</style></head><body>
+<form class="card" id="f"><img src="/logo.png" alt="Sonecomx"><h1 data-t="t">Supply Chain Control</h1><p class="s" data-t="s">Use the username and password given by the supply chain manager.</p>
+<label for="un" data-t="u">Username</label><input id="un" autocomplete="username" required autofocus>
+<label for="pw" data-t="p">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<button id="b" data-t="b">Sign in</button><p id="err"></p><div class="lang"><a data-l="en">English</a>·<a data-l="fr">Français</a></div></form>
+<script>
+const T={en:{t:'Supply Chain Control',s:'Use the username and password given by the supply chain manager.',u:'Username',p:'Password',b:'Sign in',w:'Wrong username or password.',m:'Too many tries. Wait 15 minutes.'},fr:{t:'Contrôle Supply Chain',s:"Utilisez le nom d'utilisateur et le mot de passe donnés par le responsable supply chain.",u:"Nom d'utilisateur",p:'Mot de passe',b:'Se connecter',w:"Nom d'utilisateur ou mot de passe incorrect.",m:'Trop d’essais. Attendez 15 minutes.'}};
+let L='en';try{L=localStorage.getItem('scl_lang')||'en'}catch(e){}
+const setL=l=>{L=T[l]?l:'en';try{localStorage.setItem('scl_lang',L)}catch(e){}document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[L][e.dataset.t]);document.documentElement.lang=L};setL(L);
+document.querySelectorAll('[data-l]').forEach(a=>a.onclick=()=>setL(a.dataset.l));
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const b=document.getElementById('b'),err=document.getElementById('err');b.disabled=true;err.textContent='';
+try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:un.value,password:pw.value})});
+if(r.ok){location.href='/';return}err.textContent=r.status===429?T[L].m:T[L].w}catch(x){err.textContent=String(x)}b.disabled=false};
+</script></body></html>
