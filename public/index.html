@@ -192,6 +192,23 @@ table.mx th.rh b{display:block}table.mx th.rh .note{display:block;font-size:11px
 table.mx td.cell{min-width:104px;cursor:pointer}table.mx td.cell:hover{background:#f0f6ff}table.mx td.cell .who{font-weight:600;color:#101828}table.mx td.cell .nt{display:block;font-size:10.5px;color:#667085;margin-top:2px}
 table.mx tbody th.rh{text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;font-size:12.5px;color:#101828;width:240px;min-width:240px;max-width:240px}table.mx th.rh .note{text-transform:none;letter-spacing:0}
 .inh{color:#98a2b3;font-style:italic}.na{color:#b42318;font-size:11.5px}table.mx td.dim{opacity:.22}table.mx td.off{background:repeating-linear-gradient(45deg,#fff,#fff 6px,#f7f7f7 6px,#f7f7f7 12px)}table.mx .add{color:#98a2b3;font-size:16px}
+
+.gaps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 16px}.gap{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#fff;border:1px solid #eaecf0;text-decoration:none;color:#344054}
+.gap b{font-size:22px}.gap.bad{border-color:#fecdca;background:#fef3f2}.gap.bad b{color:#b42318}.gap.ok b{color:#067647}.gap:hover{box-shadow:0 2px 8px rgba(16,24,40,.08)}
+.plbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}.seg{display:inline-flex;background:#eef1f6;border-radius:10px;padding:3px}
+.seg a{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;color:#475467;text-decoration:none;font-weight:600;font-size:13.5px}.seg a.on{background:#fff;color:#0b5cad;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.flt{display:flex;flex-wrap:wrap;gap:8px}.flt select,.flt input{padding:7px 10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;font-size:13px;background:#fff;max-width:220px}
+.tchip{padding:5px 12px;border-radius:20px;border:1px solid #d0d5dd;color:#475467;text-decoration:none;font-size:12.5px;font-weight:600}.tchip.on{background:#0b5cad;border-color:#0b5cad;color:#fff}
+.ty{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:10px;margin-right:6px;vertical-align:middle;text-transform:none;letter-spacing:0}
+.ty-tasks{background:#eff8ff;color:#175cd3}.ty-reports{background:#f4f3ff;color:#5925dc}.ty-alerts{background:#fef3f2;color:#b42318}.ty-esc{background:#fffaeb;color:#b54708}.ty-kpis{background:#ecfdf3;color:#067647}
+table.mx tr.grp th{background:#f8fafc;font-weight:700;color:#101828;font-size:12.5px;text-transform:none;letter-spacing:0;position:static}
+.pp{display:inline-flex;align-items:center;gap:5px;margin:1px 4px 1px 0;padding:2px 8px 2px 2px;border-radius:14px;background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 30%,#fff);white-space:nowrap}
+.pp i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}.pp b{font-size:11.5px;color:#101828;font-weight:600}
+.pp.faint{opacity:.55;border-style:dashed}.nob{color:#b42318;font-size:11.5px;font-weight:600}table.mx td.na-col{background:#fafbfc;cursor:default}
+table.mx td.picked{outline:2px solid #0b5cad;outline-offset:-2px;background:#eff8ff}.pickbar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.pcard .av{width:38px;height:38px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700}.pcard.none{border:1px solid #fecdca}
+.plist{list-style:none;padding:0;margin:8px 0 0;max-height:260px;overflow:auto;font-size:12.5px}.plist li{padding:5px 0;border-bottom:1px solid #f2f4f7}
+@media(max-width:900px){.gaps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

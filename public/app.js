@@ -1135,6 +1135,12 @@ const ACT = {
     $('#impGo').onclick = async () => { const body = $('#impTxt').value.trim(); let j; try { j = JSON.parse(body); if (!j.collections) throw 0; } catch (e) { toast(t('This is not the exported data. Copy it again from the Claude version.')); return; }
       if (!(await confirmDlg(t('Import data'), t('The data of the file replaces the same tables on this server. Continue?')))) return;
       try { const r = await fetch('/api/import', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body }); const k = await r.json(); if (!r.ok) throw new Error(k.error || 'Import failed'); toast(`${k.n} ${t('records imported')}`); setTimeout(() => location.reload(), 1200); } catch (e) { fail(e); } }; },
+  plView: b => { S.planSel = { ...(S.planSel || {}), view: b.dataset.v, picking: false, pick: [] }; render(); },
+  plGap: b => { const k = b.dataset.k; S.planSel = { ...(S.planSel || {}), view: 'matrix', types: [k], picking: false, pick: [] }; render(); },
+  plType: b => { const sel = S.planSel = S.planSel || {}; let ty = plTypes(sel).slice(); const k = b.dataset.t; ty = ty.includes(k) ? ty.filter(x => x !== k) : ty.concat([k]); sel.types = ty.length ? ty : []; render(); },
+  plPicking: () => { const sel = S.planSel = S.planSel || {}; sel.picking = !sel.picking; if (!sel.picking) sel.pick = []; render(); },
+  plPick: b => { const sel = S.planSel; const k = b.dataset.k; sel.pick = (sel.pick || []).includes(k) ? sel.pick.filter(x => x !== k) : (sel.pick || []).concat([k]); render(); },
+  plPickGo: () => plPickDlg(), plPickClear: () => { S.planSel.pick = []; render(); }, plHand: b => plHandDlg(b.dataset.id), plXlsx: () => plXlsx(),
   plTab: b => { S.planSel = { ...(S.planSel || {}), tab: b.dataset.t }; render(); }, plClear: () => { S.planSel = { tab: (S.planSel || {}).tab, p: (S.planSel || {}).p }; render(); },
   asCell: b => asCellDlg(b), asFill: b => asFillDlg(b), asXlsx: b => asXlsx(b.dataset.tab),
   plDel: async b => { if (!(await confirmDlg(t('Remove the line'), t('This line will no longer create tasks. Past tasks stay in the history.')))) return; try { const x = S.data.plan[b.dataset.id] || {}; await S.db.doc('plan/' + b.dataset.id).delete(); await logChange(x.processId || '', `Plan line removed: ${b.dataset.id}`, 'Plan'); closeDlg(); render(); } catch (e) { fail(e); } },
@@ -1214,7 +1220,7 @@ document.addEventListener('change', e => {
   else if (el.classList && el.classList.contains('plWho')) { const x = S.data.plan[el.dataset.id]; if (!x) return; const k = el.dataset.k; const n = clone(x); if (k === 'person') n.person = el.value; else if (k === 'reviewer') n.reviewer = el.value; else { n.people = { ...(n.people || {}) }; n.people[k.slice(3)] = el.value; }
     put('plan/' + el.dataset.id, n).then(() => { S.data.plan[el.dataset.id] = n; toast(t('Saved')); logChange(n.processId, `Plan: ${n.reportId} ${n.store} ${n.category} ${k === 'person' ? 'done by' : k === 'reviewer' ? 'reviewer' : k.slice(3)} ${staffName(el.value) || 'not assigned'}`, 'Plan'); setTimeout(() => ensureDay(today()), 300); }).catch(fail); }
   else if (el.id === 'srvImp' && el.files && el.files[0]) (async () => { const f = el.files[0]; if (!(await confirmDlg(t('Import data'), t('The data of the file replaces the same tables on this server. Continue?')))) { el.value = ''; return; } try { const r = await fetch('/api/import', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: await f.text() }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Import failed'); toast(`${j.n} ${t('records imported')}`); setTimeout(() => location.reload(), 1200); } catch (e) { fail(e); } })();
-  else if (['plE', 'plC', 'plS', 'plU'].includes(el.id)) { const k = { plE: 'e', plC: 'c', plS: 's', plU: 'u' }[el.id]; S.planSel = { ...(S.planSel || {}), [k]: el.value }; render(); }
+  else if (['plE', 'plC', 'plS', 'plU', 'plQ'].includes(el.id)) { const k = { plE: 'e', plC: 'c', plS: 's', plU: 'u', plQ: 'q' }[el.id]; S.planSel = { ...(S.planSel || {}), [k]: el.value }; render(); }
   else if (el.id === 'plDate') { S.planSel = { ...(S.planSel || {}), d: el.value }; render(); }
   else if (el.id === 'plP') { S.planSel = { ...(S.planSel || {}), p: el.value }; render(); }
   else if (el.id === 'ordDate') { S.ordSel = { ...(S.ordSel || {}), d: el.value }; render(); }
@@ -1953,19 +1959,145 @@ function asMatrixHtml(tab, sel) {
   ${rows.length ? `<div class="scroll tbl mxw"><table class="mx"><thead><tr><th class="rh">${t(tab === 'kpis' ? 'KPI' : tab === 'alerts' || tab === 'esc' ? 'Alert' : 'Task')} · ${esc(cat || t('All categories'))}</th>${cols.map(s => `<th>${esc(s || t('All stores'))}</th>`).join('')}</tr></thead><tbody>
   ${rows.map(row => `<tr><th class="rh"><b>${esc(t(row.label))}</b><span class="note">${esc(row.sub)}</span>${S.admin ? `<a href="#" class="fill" data-act="asFill" data-tab="${tab}" data-row="${esc(row.key)}" data-c="${esc(cat)}">${t('Fill the row')}</a>` : ''}</th>${cols.map(s => asCellHtml(tab, row, s, cat, sel)).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('Nothing to assign with these filters.')}</div>`}`;
 }
-function viewPlan() {
-  const sel = S.planSel = S.planSel || {}; const tab = sel.tab || 'tasks'; const old = viewPlanOld();
-  const cut = (a, b) => { const i = old.indexOf(a); const j = b ? old.indexOf(b) : old.length; return i < 0 ? '' : old.slice(i + a.length, j < 0 ? old.length : j); };
-  const head = old.slice(0, old.indexOf('<!--S1-->')); const stats = cut('<!--S1-->', '<!--S2-->'); const day = cut('<!--S2-->', '<!--S3-->'); const lines = cut('<!--S3-->');
-  const us = usersArr().filter(u => u.active !== false); const cats = categoryList(); const catV = sel.c != null ? sel.c : (['tasks', 'reports', 'alerts', 'esc', 'kpis'].includes(tab) ? (cats[0] || '') : '');
-  const filters = `<div class="card filters"><label class="f">${t('Element')}<select id="plE"><option value="">${t('All')}</option>${asElements(sel).map(([v, l]) => `<option value="${esc(v)}" ${sel.e === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-    <label class="f">${t('Category')}<select id="plC">${['day', 'lines'].includes(tab) ? `<option value="">${t('All')}</option>` : `<option value="" ${catV === '' ? 'selected' : ''}>${t('All categories')}</option>`}${cats.map(c => `<option ${catV === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-    <label class="f">${t('Store')}<select id="plS"><option value="">${t('All')}</option>${agencyList().map(s => `<option ${sel.s === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
-    <label class="f">${t('Person')}<select id="plU"><option value="">${t('All')}</option>${us.map(u => `<option value="${esc(u.id)}" ${sel.u === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
-    ${sel.e || sel.s || sel.u || sel.c != null ? `<a href="#" data-act="plClear" class="note" style="align-self:end;padding-bottom:10px">${t('Clear the filters')}</a>` : ''}</div>`;
-  const body = tab === 'day' ? stats + day : tab === 'lines' ? lines : asMatrixHtml(tab, { ...sel, c: catV });
-  return `${head}${filters}<div class="split board"><aside class="card" style="padding:8px">${PL_TABS.map(([k, l, ic]) => `<a href="#" class="person ${tab === k ? 'on' : ''}" data-act="plTab" data-t="${k}"><span class="ic">${ico(ic, 18)}</span><span style="flex:1"><b>${t(l)}</b></span>${['alerts', 'esc'].includes(k) ? asGapBadge(k) : ''}</a>`).join('')}</aside><section>${tab === 'day' || tab === 'lines' ? body : `<div class="card">${body}</div>`}</section></div>`;
+/* ======== Plan page: one place to see and give out the work ========
+   Views: Who does what (matrix), People, Today, List. The rows come from each process (reports, rule tasks, alerts, KPIs),
+   so a new process or a new alert appears here by itself. */
+const PL_TYPES = [['tasks', 'Tasks'], ['reports', 'Reviews'], ['alerts', 'Alerts'], ['esc', 'Escalations'], ['kpis', 'KPIs']];
+const PL_VIEWS = [['matrix', 'Who does what', 'raci'], ['people', 'People', 'users'], ['today', 'Today', 'home'], ['list', 'List', 'schedule']];
+const PCOL = ['#0b5cad', '#b54708', '#067647', '#6941c6', '#c11574', '#0e7090', '#b42318', '#4e5ba6', '#3e7b27', '#9e4a00'];
+const pcolor = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PCOL[h % PCOL.length]; };
+const pill = (id, faint) => `<span class="pp ${faint ? 'faint' : ''}" style="--c:${pcolor(id)}" title="${esc(staffName(id))}"><i>${esc(initials(staffName(id)))}</i><b>${esc(String(staffName(id)).split(' ')[0])}</b></span>`;
+const plTypes = sel => (sel.types && sel.types.length ? sel.types : PL_TYPES.map(x => x[0]));
+const typeLabel = tab => (PL_TYPES.find(x => x[0] === tab) || [tab, tab])[1];
+
+/* every assignment that exists, as one flat list: used by People, gaps and hand over */
+function plHoldings() {
+  const out = []; const rp = rid => reportsAll()[rid] || {};
+  planAll().forEach(L => { const r = rp(L.reportId); const p = S.data.processes[L.processId] || {}; const where = [L.store, L.category].filter(Boolean).join(' · ');
+    out.push({ tab: 'tasks', kind: 'rep', who: L.person ? [L.person] : [], what: r.name || L.reportId, id: L.reportId, where, line: L.id, off: L.active === false });
+    (p.rules || []).filter(ru => ru.reportId === L.reportId && ru.action === 'task' && ru.enabled !== false && ru.assignKey).forEach(ru => out.push({ tab: 'tasks', kind: 'rule', pk: ru.assignKey, who: (L.people || {})[ru.assignKey] ? [L.people[ru.assignKey]] : [], what: ru.title, id: ru.id, where, line: L.id, off: L.active === false }));
+    if (L.approval) out.push({ tab: 'reports', kind: 'rev', who: L.reviewer ? [L.reviewer] : [], what: (r.name || L.reportId), id: L.reportId, where, line: L.id }); });
+  Object.entries(S.data.assign || {}).forEach(([docId, x]) => { const tab = { alert: 'alerts', esc: 'esc', kpi: 'kpis' }[x.type]; if (!tab) return; const p = S.data.processes[x.processId] || {};
+    const what = tab === 'kpis' ? ((p.kpis || []).find(k => k.id === x.item) || {}).name : ((p.alerts || []).find(a => a.id === x.item) || {}).trigger;
+    out.push({ tab, kind: 'as', who: (x.people || []).filter(id => S.data.staff[id]), what: what || x.item, id: x.item, where: [x.store || t('All stores'), x.category || t('All categories')].join(' · '), doc: docId }); });
+  return out;
 }
+function plGaps() {
+  const h = plHoldings().filter(x => !x.off); const g = { tasks: h.filter(x => x.tab === 'tasks' && !x.who.length).length, reports: h.filter(x => x.tab === 'reports' && !x.who.length).length, alerts: 0, esc: 0 };
+  activeProcs().forEach(p => (p.alerts || []).filter(a => a.enabled !== false).forEach(a => { ['alert', 'esc'].forEach(ty => { if (!Object.values(S.data.assign || {}).some(x => x.type === ty && x.item === a.id && (x.people || []).length)) g[ty === 'alert' ? 'alerts' : 'esc']++; }); }));
+  return g;
+}
+
+function viewPlan() {
+  const sel = S.planSel = S.planSel || {}; const view = sel.view || 'matrix'; const old = viewPlanOld();
+  const cut = (a, b) => { const i = old.indexOf(a); const j = b ? old.indexOf(b) : old.length; return i < 0 ? '' : old.slice(i + a.length, j < 0 ? old.length : j); };
+  const cats = categoryList(); const catV = sel.c != null ? sel.c : (view === 'matrix' ? (cats[0] || '') : '');
+  const us = usersArr().filter(u => u.active !== false); const g = plGaps();
+  const gap = (k, n, label) => `<a href="#" class="gap ${n ? 'bad' : 'ok'}" data-act="plGap" data-k="${k}"><b>${n}</b><span>${t(label)}</span></a>`;
+  const head = `<div class="pagehead"><div><h1>${t('Plan')}</h1><p>${t('Who does what, where and by what time, in one place. Each morning the app creates the day\'s tasks from it.')}</p></div>
+    <div class="row">${S.admin ? `<button class="btn blue" data-act="plAdd">${ico('plus')}${t('Add tasks')}</button>` : ''}</div></div>
+    ${S.admin ? `<div class="gaps">${gap('tasks', g.tasks, 'tasks without a person')}${gap('reports', g.reports, 'reviews without a reviewer')}${gap('alerts', g.alerts, 'alerts that reach nobody')}${gap('esc', g.esc, 'escalations to nobody')}</div>` : ''}
+    <div class="plbar"><div class="seg">${PL_VIEWS.map(([k, l, ic]) => `<a href="#" class="${view === k ? 'on' : ''}" data-act="plView" data-v="${k}">${ico(ic, 16)}${t(l)}</a>`).join('')}</div>
+    <div class="flt"><select id="plP"><option value="">${t('All processes')}</option>${activeProcs().map(p => `<option value="${p.id}" ${sel.p === p.id ? 'selected' : ''}>${esc(p.id + ' ' + p.name)}</option>`).join('')}</select>
+    <select id="plC">${view === 'matrix' ? `<option value="" ${catV === '' ? 'selected' : ''}>${t('All categories')}</option>` : `<option value="">${t('All categories')}</option>`}${cats.map(c => `<option ${catV === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <select id="plS"><option value="">${t('All stores')}</option>${agencyList().map(s => `<option ${sel.s === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+    <select id="plU"><option value="">${t('Everyone')}</option>${us.map(u => `<option value="${esc(u.id)}" ${sel.u === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>
+    <input id="plQ" type="search" placeholder="${t('Search')}" value="${esc(sel.q || '')}"></div></div>`;
+  let body = '';
+  if (view === 'today') body = cut('<!--S1-->', '<!--S2-->') + cut('<!--S2-->', '<!--S3-->');
+  else if (view === 'list') body = cut('<!--S3-->');
+  else if (view === 'people') body = plPeopleHtml(sel);
+  else body = plMatrixHtml({ ...sel, c: catV });
+  return head + body + (sel.pick && sel.pick.length ? `<div class="pickbar"><b>${sel.pick.length}</b> ${t('cells selected')}<button class="btn blue sm" data-act="plPickGo">${t('Assign')}</button><button class="btn alt sm" data-act="plPickClear">${t('Clear')}</button></div>` : '');
+}
+
+function plMatrixHtml(sel) {
+  const cat = sel.c || ''; const stores = agencyList().filter(s => !sel.s || s === sel.s); const types = plTypes(sel); const q = (sel.q || '').toLowerCase(); const picking = !!sel.picking;
+  const chips = `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">${PL_TYPES.map(([k, l]) => `<a href="#" class="tchip ${types.includes(k) ? 'on' : ''}" data-act="plType" data-t="${k}">${t(l)}</a>`).join('')}
+    <span style="flex:1"></span>${S.admin ? `<button class="btn sm ${picking ? 'blue' : 'alt'}" data-act="plPicking">${t(picking ? 'Done selecting' : 'Select several cells')}</button>` : ''}<button class="btn sm alt" data-act="plXlsx">${ico('upload')}${t('Download Excel')}</button></div>`;
+  const cols = (sel.s ? [] : ['']).concat(stores);
+  let rowsHtml = ''; let n = 0;
+  plProcs(sel).forEach(p => {
+    const groups = types.map(tab => ({ tab, rows: asRows(tab, { p: p.id }).filter(r => !q || (r.label + ' ' + r.id).toLowerCase().includes(q)) })).filter(x => x.rows.length);
+    if (!groups.length) return;
+    rowsHtml += `<tr class="grp"><th class="rh" colspan="${cols.length + 1}">${esc(p.id)} · ${esc(p.name)}</th></tr>`;
+    groups.forEach(({ tab, rows }) => rows.forEach(row => { n++;
+      rowsHtml += `<tr><th class="rh"><span class="ty ty-${tab}">${t(typeLabel(tab))}</span><b>${esc(t(row.label))}</b><span class="note">${esc(row.id)}</span>${S.admin && !picking ? `<a href="#" class="fill" data-act="asFill" data-tab="${tab}" data-row="${esc(row.key)}" data-c="${esc(cat)}">${t('Fill the row')}</a>` : ''}</th>${cols.map(s => plCell(tab, row, s, cat, sel)).join('')}</tr>`; }));
+  });
+  return `<div class="card">${chips}<p class="note" style="margin:8px 0 10px">${t('Click a cell to change who does it. A faded name comes from the All stores column. Red means nobody.')}</p>
+    ${n ? `<div class="scroll tbl mxw"><table class="mx"><thead><tr><th class="rh">${esc(cat || t('All categories'))}</th>${cols.map(s => `<th>${esc(s || t('All stores'))}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div>` : `<div class="empty">${t('Nothing to assign with these filters.')}</div>`}</div>`;
+}
+function plCell(tab, row, store, cat, sel) {
+  const planRow = ['rep', 'rule', 'rev'].includes(row.kind);
+  if (planRow && !store) return `<td class="cell na-col"></td>`;
+  const c = asCell(tab, row, store, cat); const hit = !sel.u || c.ids.includes(sel.u); const key = `${tab}|${row.key}|${store}`; const picked = (sel.pick || []).includes(key);
+  let body;
+  if (c.none === 'add') body = S.admin ? `<span class="add">+</span>` : '';
+  else if (c.none === 'noline') body = '';
+  else if (c.none === 'noap') body = `<span class="note">${t('No approval')}</span>`;
+  else if (!c.ids.length) body = `<span class="nob">${t('Nobody')}</span>`;
+  else body = c.ids.map(id => pill(id, c.inherited)).join('') + (c.note ? `<span class="nt">${esc(c.note)}</span>` : '');
+  const act = !S.admin || c.none === 'noline' ? '' : sel.picking ? `data-act="plPick" data-k="${esc(key)}"` : `data-act="asCell" data-tab="${tab}" data-row="${esc(row.key)}" data-s="${esc(store)}" data-c="${esc(cat)}"`;
+  return `<td class="cell ${hit ? '' : 'dim'} ${c.off ? 'off' : ''} ${picked ? 'picked' : ''}" ${act}>${body}</td>`;
+}
+
+function plPeopleHtml(sel) {
+  const h = plHoldings().filter(x => (!sel.p || (x.id || '').startsWith(sel.p)) && (!sel.c || x.where.includes(sel.c)) && (!sel.s || x.where.includes(sel.s)));
+  const q = (sel.q || '').toLowerCase(); const by = {};
+  h.forEach(x => (x.who.length ? x.who : ['__none']).forEach(id => { (by[id] = by[id] || []).push(x); }));
+  const ids = Object.keys(by).filter(id => id === '__none' || S.data.staff[id]).filter(id => !sel.u || id === sel.u).filter(id => !q || (id === '__none' ? t('Not assigned') : staffName(id)).toLowerCase().includes(q) || by[id].some(x => (x.what + ' ' + x.where).toLowerCase().includes(q)))
+    .sort((a, b) => a === '__none' ? -1 : b === '__none' ? 1 : by[b].length - by[a].length);
+  if (!ids.length) return `<div class="card"><div class="empty">${t('Nothing to show with these filters.')}</div></div>`;
+  return `<div class="pgrid">${ids.map(id => { const xs = by[id]; const none = id === '__none'; const u = S.data.staff[id] || {};
+    const cnt = PL_TYPES.map(([k, l]) => [k, l, xs.filter(x => x.tab === k).length]).filter(x => x[2]);
+    return `<div class="card pcard ${none ? 'none' : ''}"><div class="row" style="gap:10px;align-items:center"><span class="av" style="background:${none ? '#b42318' : pcolor(id)}">${none ? '!' : esc(initials(u.name))}</span><div style="flex:1"><b>${none ? t('Not assigned') : `<a href="#u-${esc(id)}">${esc(u.name)}</a>`}</b><div class="note">${none ? t('Give these to a person in the matrix') : esc(u.role || '')}</div></div>
+      ${!none && S.admin ? `<button class="btn sm alt" data-act="plHand" data-id="${esc(id)}">${t('Hand over')}</button>` : ''}</div>
+      <div class="row" style="gap:6px;margin:10px 0 6px;flex-wrap:wrap">${cnt.map(([k, l, n]) => `<span class="ty ty-${k}">${n} ${t(l)}</span>`).join('')}</div>
+      <details><summary>${t('See the list')} (${xs.length})</summary><ul class="plist">${xs.sort((a, b) => (a.tab + a.what + a.where).localeCompare(b.tab + b.what + b.where)).map(x => `<li><span class="ty ty-${x.tab}">${t(typeLabel(x.tab))}</span> ${esc(t(x.what))} <span class="note">${esc(x.where)}</span></li>`).join('')}</ul></details></div>`; }).join('')}</div>`;
+}
+
+/* hand over everything (or some types) from one person to another, for leave or a new post */
+function plHandDlg(fromId) {
+  const xs = plHoldings().filter(x => x.who.includes(fromId)); const cnt = k => xs.filter(x => x.tab === k).length;
+  openDlg(`<h3>${t('Hand over')}: ${esc(staffName(fromId))}</h3><p class="note">${t('Everything ticked moves to the new person. Past tasks stay in the history.')}</p><form id="hoF" class="form" style="grid-template-columns:1fr">
+    <label class="f">${t('Give to')}${personSelect('to', '', t('Choose'))}</label>
+    <div class="f"><div class="checks">${PL_TYPES.filter(([k]) => cnt(k)).map(([k, l]) => `<label><input type="checkbox" name="ty" value="${k}" checked>${t(l)} (${cnt(k)})</label>`).join('')}</div></div>
+    <div class="row"><span style="flex:1"></span><button type="button" class="btn alt" data-act="closeDlg">${t('Cancel')}</button><button class="btn blue">${t('Hand over')}</button></div></form>`);
+  $('#hoF').onsubmit = async e => { e.preventDefault(); const fd = new FormData(e.target); const to = fd.get('to'); const tys = fd.getAll('ty'); if (!to || to === fromId) { toast(t('Choose the new person.')); return; }
+    try { let n = 0; const lines = new Set(xs.filter(x => tys.includes(x.tab) && x.line).map(x => x.line));
+      for (const id of lines) { const L = clone(S.data.plan[id]); if (!L) continue;
+        if (tys.includes('tasks')) { if (L.person === fromId) { L.person = to; n++; } Object.keys(L.people || {}).forEach(k => { if (L.people[k] === fromId) { L.people[k] = to; n++; } }); }
+        if (tys.includes('reports') && L.reviewer === fromId) { L.reviewer = to; n++; }
+        await put('plan/' + id, L); S.data.plan[id] = L; }
+      for (const x of xs.filter(x => x.doc && tys.includes(x.tab))) { const d = clone(S.data.assign[x.doc]); d.people = [...new Set(d.people.map(p => p === fromId ? to : p))]; await put('assign/' + x.doc, d); S.data.assign[x.doc] = d; n++; }
+      await logChange('', `Hand over from ${staffName(fromId)} to ${staffName(to)}: ${tys.join(', ')} (${n})`, 'Plan'); closeDlg(); toast(`${n} ${t('assignments moved')}`); render(); setTimeout(() => ensureDay(today()), 300); } catch (er) { fail(er); } };
+}
+
+/* assign many selected cells at once */
+function plPickDlg() {
+  const sel = S.planSel || {}; const cat = sel.c != null ? sel.c : (categoryList()[0] || ''); const cells = (sel.pick || []).map(k => { const [tab, rk, kid, store] = k.split('|'); return { tab, rowKey: rk + '|' + kid, store }; });
+  const single = cells.filter(c => ['tasks', 'reports'].includes(c.tab)); const multi = cells.filter(c => !['tasks', 'reports'].includes(c.tab));
+  const newLines = cells.filter(c => c.rowKey.startsWith('rep|') && !S.data.plan[planId(c.rowKey.split('|')[1], c.store, cat)]);
+  openDlg(`<h3>${t('Assign')} ${cells.length} ${t('cells')}</h3><p class="note">${esc(cat || t('All categories'))}</p><form id="pkF" class="form" style="grid-template-columns:1fr">
+    ${single.length ? `<label class="f">${t('Person')} <span class="note">(${single.length} ${t('task or review cells')})</span>${personSelect('who', '')}</label>` : ''}
+    ${newLines.length ? `<div class="f"><span class="note" style="font-weight:600">${t('Days for the new lines')}</span><div class="checks">${DAYS.map(([v, l]) => `<label><input type="checkbox" name="day" value="${v}" checked>${t(l)}</label>`).join('')}</div></div><label class="f">${t('Deadline')}<input type="time" name="due" value="10:00"></label>` : ''}
+    ${multi.length ? `<div class="f"><span class="note" style="font-weight:600">${t('People')} <span class="note">(${multi.length} ${t('alert, escalation or KPI cells')})</span></span>${peopleChecks('ppl', [])}</div>` : ''}
+    <div class="row"><span style="flex:1"></span><button type="button" class="btn alt" data-act="closeDlg">${t('Cancel')}</button><button class="btn blue">${t('Save')}</button></div></form>`);
+  $('#pkF').onsubmit = async e => { e.preventDefault(); const fd = new FormData(e.target); const who = fd.get('who') || ''; const ppl = fd.getAll('ppl'); const days = fd.getAll('day').map(Number); const due = fd.get('due') || '10:00';
+    try { for (const c of cells) { const [kind, id] = c.rowKey.split('|'); const row = asRows(c.tab, { p: '' }).find(r => r.key === c.rowKey); if (!row) continue;
+        if (c.tab === 'reports') await asSavePlan(row.rid, c.store, cat, n => { n.approval = true; n.reviewer = who; });
+        else if (kind === 'rep') { const lid = planId(row.rid, c.store, cat); if (S.data.plan[lid]) await asSavePlan(row.rid, c.store, cat, n => { n.person = who; }); else { const r = reportsAll()[row.rid]; const doc = { processId: r.processId, reportId: row.rid, store: c.store, category: cat, days, due, person: who, reviewer: '', approval: !!(r.tpl && r.tpl.approval), people: {}, times: {}, active: true }; await put('plan/' + lid, doc); S.data.plan[lid] = doc; } }
+        else if (kind === 'rule') await asSavePlan(row.rid, c.store, cat, n => { n.people = { ...(n.people || {}), [row.pk]: who }; });
+        else await asSaveDoc(AS_TYPE[c.tab], id, c.store, cat, ppl); }
+      await logChange('', `Plan: ${cells.length} cells assigned (${cat || 'all categories'})`, 'Plan'); S.planSel.pick = []; S.planSel.picking = false; closeDlg(); toast(t('Saved')); render(); setTimeout(() => ensureDay(today()), 300); } catch (er) { fail(er); } };
+}
+function plXlsx() {
+  const sel = S.planSel || {}; const cat = sel.c != null ? sel.c : (categoryList()[0] || ''); const stores = agencyList().filter(s => !sel.s || s === sel.s); const cols = (sel.s ? [] : ['']).concat(stores);
+  const aoa = [[t('Process'), t('Type'), t('Element'), 'ID', ...cols.map(s => s || t('All stores'))]];
+  plProcs(sel).forEach(p => plTypes(sel).forEach(tab => asRows(tab, { p: p.id }).forEach(row => aoa.push([p.id, t(typeLabel(tab)), t(row.label), row.id, ...cols.map(s => { if (['rep', 'rule', 'rev'].includes(row.kind) && !s) return ''; const c = asCell(tab, row, s, cat); return c.none === 'noap' ? t('No approval') : c.none ? '' : c.ids.length ? c.ids.map(staffName).join(', ') + (c.inherited ? ' *' : '') : t('Nobody'); })]))));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), (cat || 'All').slice(0, 30)); XLSX.writeFile(wb, `Plan ${cat || 'all'}.xlsx`);
+}
+
 /* number of alert rows with nobody at all (no All line and no store line) */
 function asGapBadge(tab) { let n = 0; activeProcs().forEach(p => (p.alerts || []).filter(a => a.enabled !== false).forEach(a => { if (!Object.values(S.data.assign || {}).some(x => x.type === AS_TYPE[tab] && x.item === a.id && (x.people || []).length)) n++; })); return n ? `<span class="chip c-r">${n}</span>` : ''; }
 
