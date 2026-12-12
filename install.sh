@@ -16,7 +16,7 @@ if [ ! -x $BASE/node/bin/node ]; then
   curl -fsSL "https://nodejs.org/dist/latest-v22.x/$V" -o /tmp/node.tar.xz
   mkdir -p $BASE/node && tar -xJf /tmp/node.tar.xz -C $BASE/node --strip-components=1 && rm /tmp/node.tar.xz
 fi
-chown -R sonecomx:sonecomx $BASE
+chown -R sonecomx:sonecomx $BASE/data
 cat > /etc/systemd/system/sonecomx.service <<UNIT
 [Unit]
 Description=Sonecomx Supply Chain
